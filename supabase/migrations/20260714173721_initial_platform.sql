@@ -399,7 +399,7 @@ values
     'Microsoft Office Dasar',
     'Fondasi Word, Excel, dan PowerPoint untuk belajar, bekerja, dan melamar pekerjaan.',
     'Kuasai keterampilan inti Microsoft Office melalui video terarah, latihan praktis, enam ujian, bimbingan remote, dan sertifikat resmi LPKP MENTARI.',
-    1500000,
+    500000,
     'Dasar',
     'active'
   ),
@@ -408,7 +408,7 @@ values
     'Microsoft Office Lanjutan',
     'Naikkan kemampuan dokumen, pengolahan data, dan presentasi ke level profesional.',
     'Pelajari teknik lanjutan Word, Excel, dan PowerPoint dengan tugas berbasis kasus kerja, penilaian pengajar, bimbingan remote, dan sertifikat resmi.',
-    1500000,
+    500000,
     'Lanjutan',
     'active'
   );
