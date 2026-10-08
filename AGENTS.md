@@ -15,9 +15,9 @@
 ## 👥 Roles & Authorization (RBAC)
 
 1. **`participant` (Siswa/Peserta):**
-   - Mendaftar akun, memilih paket kursus (`office-dasar`, `office-lanjutan`).
+   - Mendaftar akun, memilih paket kursus (Office Dasar, Office Lanjutan, Photoshop & CorelDraw, Web Desain Dasar, Web Desain Terampil, Komputer Akuntansi MYOB/Accurate).
    - Mengakses materi video & modul kursus yang telah di-enroll.
-   - Mengunggah file tugas & 6 ujian praktik (`.docx`, `.xlsx`, `.pptx`, `.pdf` max 20MB).
+   - Mengunggah file tugas & ujian praktik sesuai silabus masing-masing kursus.
    - Mengunduh sertifikat digital kelulusan resmi.
 2. **`instructor` (Instruktur/Pengajar):**
    - Meninjau dan menilai file tugas/ujian peserta di dashboard penilaian.

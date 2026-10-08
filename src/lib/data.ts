@@ -9,8 +9,12 @@ export async function getPublicCourses() {
       .select("id, slug, title, short_description, description, price, level, status")
       .eq("status", "active")
       .order("price");
-    if (error || !data?.length) return [...fallbackCourses];
-    return data;
+
+    if (error || !data) return [...fallbackCourses];
+
+    const dbSlugs = new Set(data.map((c) => c.slug));
+    const extraCourses = fallbackCourses.filter((c) => !dbSlugs.has(c.slug));
+    return [...data, ...extraCourses];
   } catch {
     return [...fallbackCourses];
   }
@@ -26,14 +30,18 @@ export async function getPublicCourse(slug: string) {
       .eq("slug", slug)
       .eq("status", "active")
       .maybeSingle();
-    if (!data) return fallback ? { course: fallback, previewLessons: [] } : null;
+
+    const course = data ?? fallback;
+    if (!course) return null;
+
     const { data: previewLessons } = await supabase
       .from("lessons")
       .select("id, application, title, description, video_url, position")
-      .eq("course_id", data.id)
+      .eq("course_id", course.id)
       .eq("is_preview", true)
       .order("position");
-    return { course: data, previewLessons: previewLessons ?? [] };
+
+    return { course, previewLessons: previewLessons ?? [] };
   } catch {
     return fallback ? { course: fallback, previewLessons: [] } : null;
   }

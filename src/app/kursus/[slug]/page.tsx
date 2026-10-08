@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CirclePlay, FileCheck2, Headphones, LockKeyhole } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { BunnyVideoPlayer } from "@/components/bunny-video-player";
-import { learningApps } from "@/lib/course-catalog";
+import { getCourseApps, getCourseFeatures } from "@/lib/course-catalog";
 import { formatCurrency } from "@/lib/format";
 import { getPublicCourse } from "@/lib/data";
 
@@ -14,6 +14,8 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
   const result = await getPublicCourse(slug);
   if (!result) notFound();
   const { course, previewLessons } = result;
+  const apps = getCourseApps(course.slug);
+  const features = getCourseFeatures(course.slug);
 
   return (
     <main className="public-page">
@@ -25,12 +27,16 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             <p className="eyebrow">Program {course.level}</p>
             <h1>{course.title}</h1>
             <p className="lead">{course.description}</p>
-            <div className="app-row large">{learningApps.map((app) => <span key={app.name} className={app.color}><b>{app.mark}</b>{app.name}</span>)}</div>
+            <div className="app-row large">{apps.map((app) => <span key={app.name} className={app.color}><b>{app.mark}</b>{app.name}</span>)}</div>
           </div>
           <aside className="enroll-panel">
             <span>Investasi belajar</span>
             <strong>{formatCurrency(Number(course.price))}</strong>
-            <ul><li><Check /> 18 materi video</li><li><Check /> 6 ujian praktik</li><li><Check /> Penilaian pengajar</li><li><Check /> Bimbingan remote</li><li><Check /> Sertifikat digital</li></ul>
+            <ul>
+              {features.map((feat) => (
+                <li key={feat}><Check /> {feat}</li>
+              ))}
+            </ul>
             <Link href={`/register?kursus=${course.slug}`} className="button button-accent">Daftar sekarang <ArrowRight size={18} /></Link>
             <small>Pembayaran diverifikasi manual oleh admin.</small>
           </aside>

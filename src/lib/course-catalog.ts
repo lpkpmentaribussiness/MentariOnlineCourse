@@ -1,4 +1,21 @@
-export const fallbackCourses = [
+export type CourseCatalogItem = {
+  id: string;
+  slug: string;
+  title: string;
+  short_description: string;
+  description: string;
+  price: number;
+  level: string;
+  status: "active" | "draft" | "archived";
+};
+
+export type CourseApp = {
+  name: string;
+  mark: string;
+  color: string;
+};
+
+export const fallbackCourses: CourseCatalogItem[] = [
   {
     id: "office-dasar",
     slug: "office-dasar",
@@ -23,10 +40,119 @@ export const fallbackCourses = [
     level: "Lanjutan",
     status: "active",
   },
-] as const;
+  {
+    id: "photoshop-coreldraw",
+    slug: "photoshop-coreldraw",
+    title: "Paket Photoshop dan Corel Draw",
+    short_description:
+      "Kuasai desain grafis, editing foto, dan pembuatan vektor kreatif untuk kebutuhan profesional & wirausaha.",
+    description:
+      "Pelajari software desain grafis terpopuler CorelDraw dan Adobe Photoshop dengan 24 pertemuan intensif @ 2 jam (120 menit). Meliputi perancangan logo, manipulasi visual, poster promosi, dan aset digital marketing profesional.",
+    price: 900_000,
+    level: "Desain Grafis",
+    status: "active",
+  },
+  {
+    id: "rpl-web-desain-dasar",
+    slug: "rpl-web-desain-dasar",
+    title: "Paket RPL / Web Desain Dasar",
+    short_description:
+      "Fondasi coding web, struktur HTML, styling modern CSS, dan logika pemrograman interaktif JavaScript.",
+    description:
+      "Pelajari dasar Rekayasa Perangkat Lunak dan Web Desain dari nol dengan 24 pertemuan intensif @ 2 jam (120 menit). Bangun website responsif pertama Anda dengan standar web modern dan studi kasus langsung.",
+    price: 900_000,
+    level: "RPL & Web",
+    status: "active",
+  },
+  {
+    id: "rpl-web-desain-terampil",
+    slug: "rpl-web-desain-terampil",
+    title: "Paket RPL / Web Desain Terampil",
+    short_description:
+      "Tingkatkan keahlian web modern dengan komponen interaktif, framework, integrasi data, dan deployment proyek.",
+    description:
+      "Tingkat lanjutan Rekayasa Perangkat Lunak untuk web developer terampil dengan 24 pertemuan intensif @ 2 jam (120 menit). Fokus pada arsitektur antarmuka modern, dynamic UI, API integration, dan portofolio siap kerja.",
+    price: 900_000,
+    level: "RPL Terampil",
+    status: "active",
+  },
+  {
+    id: "komputer-akuntansi",
+    slug: "komputer-akuntansi",
+    title: "Paket Komputer Akuntansi (MYOB / Accurate)",
+    short_description:
+      "Pengelolaan pembukuan keuangan dan siklus akuntansi perusahaan dagang & jasa menggunakan software MYOB dan Accurate.",
+    description:
+      "Kuasai pencatatan transaksi keuangan terkomputerisasi dengan 24 pertemuan intensif @ 2 jam (120 menit). Meliputi rekonsiliasi kas, jurnal penyesuaian, hingga pelaporan laba rugi dan neraca keuangan berstandar industri menggunakan MYOB dan Accurate.",
+    price: 750_000,
+    level: "Akuntansi",
+    status: "active",
+  },
+];
 
 export const learningApps = [
   { name: "Word", mark: "W", color: "office-word" },
   { name: "Excel", mark: "X", color: "office-excel" },
   { name: "PowerPoint", mark: "P", color: "office-powerpoint" },
 ] as const;
+
+export const courseAppsMap: Record<string, readonly CourseApp[]> = {
+  "office-dasar": [
+    { name: "Word", mark: "W", color: "office-word" },
+    { name: "Excel", mark: "X", color: "office-excel" },
+    { name: "PowerPoint", mark: "P", color: "office-powerpoint" },
+  ],
+  "office-lanjutan": [
+    { name: "Word", mark: "W", color: "office-word" },
+    { name: "Excel", mark: "X", color: "office-excel" },
+    { name: "PowerPoint", mark: "P", color: "office-powerpoint" },
+  ],
+  "photoshop-coreldraw": [
+    { name: "Photoshop", mark: "Ps", color: "app-photoshop" },
+    { name: "CorelDraw", mark: "Cd", color: "app-corel" },
+  ],
+  "rpl-web-desain-dasar": [
+    { name: "HTML5", mark: "H", color: "app-html" },
+    { name: "CSS3", mark: "C", color: "app-css" },
+    { name: "JavaScript", mark: "JS", color: "app-js" },
+  ],
+  "rpl-web-desain-terampil": [
+    { name: "HTML/CSS", mark: "UI", color: "app-html" },
+    { name: "JavaScript", mark: "JS", color: "app-js" },
+    { name: "Web App", mark: "W", color: "app-web" },
+  ],
+  "komputer-akuntansi": [
+    { name: "MYOB", mark: "M", color: "app-myob" },
+    { name: "Accurate", mark: "A", color: "app-accurate" },
+  ],
+};
+
+export function getCourseApps(slug: string): readonly CourseApp[] {
+  return courseAppsMap[slug] ?? learningApps;
+}
+
+export function getCourseDuration(slug: string): string {
+  if (slug === "office-dasar" || slug === "office-lanjutan") {
+    return "18 materi + 6 ujian";
+  }
+  return "24x Pertemuan @ 2 Jam";
+}
+
+export function getCourseFeatures(slug: string): readonly string[] {
+  if (slug === "office-dasar" || slug === "office-lanjutan") {
+    return [
+      "18 materi video",
+      "6 ujian praktik",
+      "Penilaian pengajar",
+      "Bimbingan remote",
+      "Sertifikat digital",
+    ];
+  }
+  return [
+    "24x pertemuan @ 2 jam (120 menit)",
+    "Materi praktik & studi kasus nyata",
+    "Penilaian tugas & feedback pengajar",
+    "Bimbingan remote via WhatsApp & AnyDesk",
+    "Sertifikat kompetensi resmi LPKP MENTARI",
+  ];
+}
