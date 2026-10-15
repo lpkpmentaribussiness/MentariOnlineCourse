@@ -37,7 +37,7 @@ export default async function HomePage() {
             <Link className="button button-ghost-light" href="/cek-sertifikat"><BadgeCheck size={18} /> Cek sertifikat</Link>
           </div>
           <div className="hero-proof" aria-label="Ringkasan program">
-            <span><strong>6</strong> paket keahlian</span>
+            <span><strong>7</strong> paket keahlian</span>
             <span><strong>100%</strong> kurikulum terapan</span>
             <span><strong>1:1</strong> bantuan remote</span>
           </div>
@@ -121,6 +121,7 @@ export default async function HomePage() {
             <li><Check /> Desain grafis CorelDraw &amp; editing Photoshop siap pakai</li>
             <li><Check /> Pemrograman antarmuka web modern &amp; responsif</li>
             <li><Check /> Pembukuan keuangan terkomputerisasi MYOB &amp; Accurate</li>
+            <li><Check /> Teknisi komputer, perakitan hardware, dan routing jaringan</li>
           </ul>
         </div>
         <div className="certificate-preview">
@@ -151,6 +152,7 @@ export default async function HomePage() {
             <Link href="/kursus/rpl-web-desain-dasar">Web Desain Dasar</Link>
             <Link href="/kursus/rpl-web-desain-terampil">Web Desain Terampil</Link>
             <Link href="/kursus/komputer-akuntansi">Komputer Akuntansi</Link>
+            <Link href="/kursus/tkj-teknik-komputer-jaringan">TKJ &amp; Jaringan</Link>
           </div>
           <div><span>Akses</span><Link href="/login">Masuk peserta</Link><Link href="/cek-sertifikat">Cek sertifikat</Link></div>
           <div><span>Kontak</span><a href={`https://wa.me/${whatsapp}`}>WhatsApp LPKP MENTARI</a><p>lpkpmentari.id</p></div>

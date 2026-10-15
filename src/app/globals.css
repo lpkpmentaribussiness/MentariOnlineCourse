@@ -105,7 +105,7 @@ h1, h2 { font-family: var(--font-serif), serif; font-weight: 650; letter-spacing
 .app-row > span { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 750; }
 .app-row b { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 3px; color: #fff; font-size: 12px; }
 .office-word b { background: #2367a9; }.office-excel b { background: #217346; }.office-powerpoint b { background: #c43e1c; }
-.app-photoshop b { background: #001e36; color: #31a8ff; }.app-corel b { background: #00704a; color: #fff; }.app-html b { background: #e44d26; color: #fff; }.app-css b { background: #1572b6; color: #fff; }.app-js b { background: #dcb304; color: #000; }.app-myob b { background: #1b365d; color: #fff; }.app-accurate b { background: #d9381e; color: #fff; }.app-web b { background: #0b7479; color: #fff; }
+.app-photoshop b { background: #001e36; color: #31a8ff; }.app-corel b { background: #00704a; color: #fff; }.app-html b { background: #e44d26; color: #fff; }.app-css b { background: #1572b6; color: #fff; }.app-js b { background: #dcb304; color: #000; }.app-myob b { background: #1b365d; color: #fff; }.app-accurate b { background: #d9381e; color: #fff; }.app-web b { background: #0b7479; color: #fff; }.app-hardware b { background: #334155; color: #fff; }.app-network b { background: #0284c7; color: #fff; }.app-mikrotik b { background: #b91c1c; color: #fff; }
 .app-row.large { gap: 18px; margin-top: 30px; }.app-row.large > span { font-size: 13px; }.app-row.large b { width: 32px; height: 32px; }
 .course-meta { display: grid; gap: 11px; justify-items: stretch; }
 .course-meta > span { color: var(--muted); font-size: 12px; }

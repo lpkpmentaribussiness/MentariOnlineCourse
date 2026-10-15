@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "dotenvx run -f .env.local -- next dev",
-    "build": "dotenvx run -f .env.local --ignore=MISSING_ENV_FILE -- next build",
-    "start": "dotenvx run -f .env.local -- next start",
+    "dev": "node ./node_modules/@dotenvx/dotenvx/src/cli/dotenvx.js run -f .env.local -- node ./node_modules/next/dist/bin/next dev",
+    "build": "node ./node_modules/@dotenvx/dotenvx/src/cli/dotenvx.js run -f .env.local --ignore=MISSING_ENV_FILE -- node ./node_modules/next/dist/bin/next build",
+    "start": "node ./node_modules/@dotenvx/dotenvx/src/cli/dotenvx.js run -f .env.local -- node ./node_modules/next/dist/bin/next start",
     "lint": "eslint"
   },
   "dependencies": {

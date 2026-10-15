@@ -88,6 +88,18 @@ export const fallbackCourses: CourseCatalogItem[] = [
     level: "Akuntansi",
     status: "active",
   },
+  {
+    id: "tkj-teknik-komputer-jaringan",
+    slug: "tkj-teknik-komputer-jaringan",
+    title: "Paket TKJ / Teknik Komputer Jaringan",
+    short_description:
+      "Perakitan hardware komputer, instalasi sistem operasi, troubleshooting PC, dan konfigurasi jaringan LAN/WLAN serta MikroTik.",
+    description:
+      "Pelajari keahlian teknisi komputer dan jaringan dari fondasi hingga mahir dengan 24 pertemuan intensif @ 2 jam (120 menit). Meliputi diagnosa & perakitan PC, instalasi sistem operasi & driver, pembuatan kabel jaringan UTP, konfigurasi router MikroTik, dan manajemen jaringan komputer.",
+    price: 900_000,
+    level: "TKJ & Jaringan",
+    status: "active",
+  },
 ];
 
 export const learningApps = [
@@ -124,6 +136,11 @@ export const courseAppsMap: Record<string, readonly CourseApp[]> = {
   "komputer-akuntansi": [
     { name: "MYOB", mark: "M", color: "app-myob" },
     { name: "Accurate", mark: "A", color: "app-accurate" },
+  ],
+  "tkj-teknik-komputer-jaringan": [
+    { name: "Hardware", mark: "PC", color: "app-hardware" },
+    { name: "LAN/WLAN", mark: "LAN", color: "app-network" },
+    { name: "MikroTik", mark: "MT", color: "app-mikrotik" },
   ],
 };
 
