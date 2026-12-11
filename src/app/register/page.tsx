@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { GoogleAuthButton } from "@/components/google-auth-button";
 import { SubmitButton } from "@/components/submit-button";
 import { fallbackCourses } from "@/lib/course-catalog";
 import { register } from "./actions";
@@ -27,6 +28,8 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <p>Isi data sesuai identitas untuk kebutuhan sertifikat resmi.</p>
           {selectedCourse && <div className="form-message">Paket dipilih: <strong>{selectedCourse.title}</strong></div>}
           {pesan && <div className="form-message">{pesan}</div>}
+          <GoogleAuthButton kursus={kursus} label="Daftar cepat dengan Google" />
+          <div className="auth-divider"><span>atau daftar dengan email</span></div>
           <label htmlFor="fullName">Nama lengkap</label>
           <div className="input-icon"><UserRound /><input id="fullName" name="fullName" autoComplete="name" required /></div>
           <label htmlFor="phone">Nomor WhatsApp</label>

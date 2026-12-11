@@ -6,7 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { getCourseMonogram } from "@/lib/course-catalog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { requestEnrollment } from "./actions";
+import { requestEnrollment, updateOwnContact } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +71,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         message={pesan}
         error={error}
       />
+      {!profile.phone && (
+        <section className="complete-profile-card" aria-label="Lengkapi profil peserta">
+          <div>
+            <p className="eyebrow">Lengkapi data peserta</p>
+            <h2>Tambahkan nomor WhatsApp &amp; pastikan nama sertifikat</h2>
+            <p>Karena Anda masuk menggunakan akun Google, lengkapi nomor WhatsApp agar admin mudah menghubungi saat bimbingan dan pastikan nama lengkap sesuai identitas untuk sertifikat.</p>
+          </div>
+          <form action={updateOwnContact} className="complete-profile-form">
+            <label>Nama lengkap (sesuai sertifikat)<input name="fullName" defaultValue={profile.full_name} minLength={3} required /></label>
+            <label>Nomor WhatsApp<input name="phone" type="tel" placeholder="0812xxxxxxxx" minLength={9} required /></label>
+            <SubmitButton>Simpan data</SubmitButton>
+          </form>
+        </section>
+      )}
       {hasPending && (
         <div className="alert alert-success" style={{ marginBottom: "1.5rem" }}>
           <strong>Langkah aktivasi pembayaran:</strong> Hubungi admin melalui tombol WhatsApp di paket yang berstatus <em>Menunggu</em> untuk mendapatkan nomor rekening / QRIS resmi LPKP MENTARI dan mengirimkan bukti transfer. Akses ujian diaktifkan admin setelah pembayaran terverifikasi.

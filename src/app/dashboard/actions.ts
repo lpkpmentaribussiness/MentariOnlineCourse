@@ -17,6 +17,30 @@ function dashboardMessage(path: string, message: string, error = false): never {
   redirect(`${path}?${error ? "error" : "pesan"}=${encodeURIComponent(message)}`);
 }
 
+const ownContactSchema = z.object({
+  fullName: z.string().trim().min(3),
+  phone: z.string().trim().min(9),
+});
+
+export async function updateOwnContact(formData: FormData) {
+  const profile = await requireProfile();
+  const parsed = ownContactSchema.safeParse({
+    fullName: value(formData, "fullName"),
+    phone: value(formData, "phone"),
+  });
+  if (!parsed.success) {
+    dashboardMessage("/dashboard", "Nama lengkap minimal 3 karakter dan nomor WhatsApp minimal 9 digit", true);
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ full_name: parsed.data.fullName, phone: parsed.data.phone })
+    .eq("id", profile.id);
+  if (error) dashboardMessage("/dashboard", error.message, true);
+  revalidatePath("/dashboard");
+  dashboardMessage("/dashboard", "Data kontak & nama sertifikat berhasil disimpan");
+}
+
 export async function requestEnrollment(formData: FormData) {
   const profile = await requireProfile(["participant"]);
   const courseId = value(formData, "courseId");
