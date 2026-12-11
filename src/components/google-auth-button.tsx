@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 
 export function GoogleAuthButton({
   kursus,
@@ -12,26 +11,12 @@ export function GoogleAuthButton({
   label?: string;
 }) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  async function handleGoogleLogin() {
+  function handleGoogleLogin() {
     setLoading(true);
-    setError("");
-    const supabase = createClient();
-    const callbackUrl = new URL("/auth/callback", window.location.origin);
-    if (kursus) callbackUrl.searchParams.set("kursus", kursus);
-
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: callbackUrl.toString(),
-      },
-    });
-
-    if (oauthError) {
-      setLoading(false);
-      setError("Gagal menghubungkan ke Google. Silakan coba lagi.");
-    }
+    const startUrl = new URL("/auth/google/start", window.location.origin);
+    if (kursus) startUrl.searchParams.set("kursus", kursus);
+    window.location.assign(startUrl.toString());
   }
 
   return (
@@ -66,7 +51,6 @@ export function GoogleAuthButton({
         )}
         <span>{loading ? "Mengalihkan ke Google..." : label}</span>
       </button>
-      {error && <p className="oauth-error">{error}</p>}
     </div>
   );
 }
