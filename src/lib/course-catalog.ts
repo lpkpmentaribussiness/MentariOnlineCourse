@@ -144,6 +144,12 @@ export const courseAppsMap: Record<string, readonly CourseApp[]> = {
   ],
 };
 
+export const paymentAccount = {
+  bank: "BNI",
+  number: "1148288210",
+  holder: "Muhammad Sofian",
+} as const;
+
 export function getCourseApps(slug: string): readonly CourseApp[] {
   return courseAppsMap[slug] ?? learningApps;
 }

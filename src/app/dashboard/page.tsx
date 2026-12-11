@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, ClipboardCheck, Clock3, GraduationCap, UsersRound } from "lucide-react";
+import { CopyAccountButton } from "@/components/copy-account-button";
 import { StatusPill } from "@/components/status-pill";
 import { SubmitButton } from "@/components/submit-button";
 import { requireProfile } from "@/lib/auth";
-import { getCourseMonogram } from "@/lib/course-catalog";
+import { getCourseMonogram, paymentAccount } from "@/lib/course-catalog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { requestEnrollment, updateOwnContact } from "./actions";
@@ -86,9 +87,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </section>
       )}
       {hasPending && (
-        <div className="alert alert-success" style={{ marginBottom: "1.5rem" }}>
-          <strong>Langkah aktivasi pembayaran:</strong> Hubungi admin melalui tombol WhatsApp di paket yang berstatus <em>Menunggu</em> untuk mendapatkan nomor rekening / QRIS resmi LPKP MENTARI dan mengirimkan bukti transfer. Akses ujian diaktifkan admin setelah pembayaran terverifikasi.
-        </div>
+        <section className="payment-bank-card" aria-label="Informasi rekening pembayaran">
+          <div>
+            <p className="eyebrow">Instruksi pembayaran resmi</p>
+            <h2>Transfer ke Rekening {paymentAccount.bank}</h2>
+            <p>
+              <strong>{paymentAccount.bank} {paymentAccount.number}</strong> · a.n. <strong>{paymentAccount.holder}</strong>
+            </p>
+            <small>Setelah transfer, klik tombol WhatsApp pada paket yang berstatus <em>Menunggu</em> untuk mengirim bukti transfer. Akses ruang ujian diaktifkan admin setelah verifikasi.</small>
+          </div>
+          <CopyAccountButton value={paymentAccount.number} />
+        </section>
       )}
       <section className="dashboard-section" id="kursus-saya">
         <div className="dashboard-section-head">
@@ -101,7 +110,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {orderedCourses.map((course) => {
             const enrollment = enrollmentByCourse.get(course.id);
             const isSelected = Boolean(kursus && course.slug === kursus);
-            const waText = `Halo Admin LPKP MENTARI, saya ${profile.full_name} ingin meminta info rekening pembayaran dan mengirim bukti transfer untuk paket ${course.title} (${formatCurrency(Number(course.price))}).`;
+            const waText = `Halo Admin LPKP MENTARI, saya ${profile.full_name} ingin mengirim bukti transfer ke ${paymentAccount.bank} ${paymentAccount.number} a.n. ${paymentAccount.holder} untuk paket ${course.title} (${formatCurrency(Number(course.price))}).`;
             return (
               <article key={course.id}>
                 <div className="course-monogram">{getCourseMonogram(course.slug, course.level)}</div>

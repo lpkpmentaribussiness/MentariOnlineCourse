@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CirclePlay, FileCheck2, Headphones, LockKeyhole } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { BunnyVideoPlayer } from "@/components/bunny-video-player";
-import { fallbackCourses, getCourseApps, getCourseFeatures } from "@/lib/course-catalog";
+import { fallbackCourses, getCourseApps, getCourseFeatures, paymentAccount } from "@/lib/course-catalog";
 import { formatCurrency } from "@/lib/format";
 import { getPublicCourse } from "@/lib/data";
 
@@ -42,7 +42,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
               ))}
             </ul>
             <Link href={`/register?kursus=${course.slug}`} className="button button-accent">Daftar sekarang <ArrowRight size={18} /></Link>
-            <small>Pembayaran diverifikasi manual oleh admin.</small>
+            <small>Transfer ke {paymentAccount.bank} {paymentAccount.number} a.n. {paymentAccount.holder}. Diverifikasi admin via WhatsApp.</small>
           </aside>
         </div>
       </section>
