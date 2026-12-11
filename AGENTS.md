@@ -5,7 +5,7 @@
 - **Remote:** `https://github.com/lpkpmentaribussiness/MentariOnlineCourse.git`
 - **Active Branch:** `main`
 - **Framework:** Next.js 16 (App Router) + React 19 + Tailwind CSS 4
-- **Backend & Database:** Supabase PostgreSQL (`zzfkzlvjqskyffmmierh`)
+- **Backend & Database:** Supabase PostgreSQL (`feynxjeopcmeolugbvkx`, region `ap-southeast-1` Singapore)
 - **Video Delivery:** Bunny Stream / Tus.js
 - **Certificate Engine:** `pdf-lib` (Server-side dynamic PDF generation)
 - **Knowledge Graph:** `graphify-out/` (AST-indexed, auto-updated via git hook)
