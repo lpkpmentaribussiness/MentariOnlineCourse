@@ -3,15 +3,16 @@ import { ArrowRight, BadgeCheck, ClipboardCheck, Clock3, GraduationCap, UsersRou
 import { StatusPill } from "@/components/status-pill";
 import { SubmitButton } from "@/components/submit-button";
 import { requireProfile } from "@/lib/auth";
-import { formatDate } from "@/lib/format";
+import { getCourseMonogram } from "@/lib/course-catalog";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { requestEnrollment } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ pesan?: string; error?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ pesan?: string; error?: string; kursus?: string }> }) {
   const profile = await requireProfile();
-  const { pesan, error } = await searchParams;
+  const { pesan, error, kursus } = await searchParams;
   const supabase = await createClient();
 
   if (profile.role === "admin") {
@@ -36,20 +37,127 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   }
 
   if (profile.role === "instructor") {
-    const { count } = await supabase.from("submissions").select("id", { count: "exact", head: true }).eq("status", "submitted");
-    const { data: recent } = await supabase.from("submissions").select("id, file_name, submitted_at, profiles!submissions_user_id_fkey(full_name), lessons(title)").order("submitted_at", { ascending: false }).limit(6);
-    return <div><DashboardHeading eyebrow="Ruang pengajar" title={`Halo, ${profile.full_name.split(" ")[0]}`} description="Materi dan pekerjaan peserta yang membutuhkan perhatian Anda." message={pesan} error={error} /><div className="metric-grid compact"><Metric icon={ClipboardCheck} label="Menunggu penilaian" value={count ?? 0} /><Metric icon={GraduationCap} label="Program aktif" value="2" /></div><section className="dashboard-section"><div className="dashboard-section-head"><div><p className="eyebrow">Upload terbaru</p><h2>Pekerjaan peserta</h2></div><Link className="button button-dark" href="/dashboard/penilaian">Buka penilaian <ArrowRight size={17} /></Link></div><div className="data-list">{recent?.map((item) => { const participant = Array.isArray(item.profiles) ? item.profiles[0] : item.profiles; const lesson = Array.isArray(item.lessons) ? item.lessons[0] : item.lessons; return <div key={item.id}><span><strong>{participant?.full_name}</strong><small>{lesson?.title} · {item.file_name}</small></span><time>{formatDate(item.submitted_at)}</time></div>; })}</div></section></div>;
+    const [{ count }, { count: activeCoursesCount }, { data: recent }] = await Promise.all([
+      supabase.from("submissions").select("id", { count: "exact", head: true }).eq("status", "submitted"),
+      supabase.from("courses").select("id", { count: "exact", head: true }).eq("status", "active"),
+      supabase.from("submissions").select("id, file_name, submitted_at, profiles!submissions_user_id_fkey(full_name), lessons(title)").order("submitted_at", { ascending: false }).limit(6),
+    ]);
+    return <div><DashboardHeading eyebrow="Ruang pengajar" title={`Halo, ${profile.full_name.split(" ")[0]}`} description="Materi dan pekerjaan peserta yang membutuhkan perhatian Anda." message={pesan} error={error} /><div className="metric-grid compact"><Metric icon={ClipboardCheck} label="Menunggu penilaian" value={count ?? 0} /><Metric icon={GraduationCap} label="Program aktif" value={activeCoursesCount ?? 0} /></div><section className="dashboard-section"><div className="dashboard-section-head"><div><p className="eyebrow">Upload terbaru</p><h2>Pekerjaan peserta</h2></div><Link className="button button-dark" href="/dashboard/penilaian">Buka penilaian <ArrowRight size={17} /></Link></div><div className="data-list">{recent?.map((item) => { const participant = Array.isArray(item.profiles) ? item.profiles[0] : item.profiles; const lesson = Array.isArray(item.lessons) ? item.lessons[0] : item.lessons; return <div key={item.id}><span><strong>{participant?.full_name}</strong><small>{lesson?.title} · {item.file_name}</small></span><time>{formatDate(item.submitted_at)}</time></div>; })}</div></section></div>;
   }
 
   const [{ data: courses }, { data: enrollments }, { data: certificates }] = await Promise.all([
-    supabase.from("courses").select("id, title, slug, short_description, level").eq("status", "active").order("level"),
+    supabase.from("courses").select("id, title, slug, short_description, level, price").eq("status", "active").order("price"),
     supabase.from("enrollments").select("id, course_id, status, created_at").eq("user_id", profile.id),
     supabase.from("certificates").select("id, certificate_number, program_name, issued_at, file_path").eq("user_id", profile.id).order("issued_at", { ascending: false }),
   ]);
   const signedCertificates = await Promise.all((certificates ?? []).map(async (certificate) => { const { data } = await supabase.storage.from("certificates").createSignedUrl(certificate.file_path, 900); return { ...certificate, signedUrl: data?.signedUrl }; }));
   const enrollmentByCourse = new Map((enrollments ?? []).map((enrollment) => [enrollment.course_id, enrollment]));
+  const orderedCourses = [...(courses ?? [])].sort((a, b) => {
+    if (kursus && a.slug === kursus) return -1;
+    if (kursus && b.slug === kursus) return 1;
+    const aEnrolled = enrollmentByCourse.has(a.id) ? 0 : 1;
+    const bEnrolled = enrollmentByCourse.has(b.id) ? 0 : 1;
+    return aEnrolled - bEnrolled;
+  });
+  const hasPending = (enrollments ?? []).some((item) => item.status === "pending");
+  const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "6281370007002";
 
-  return <div><DashboardHeading eyebrow="Dashboard peserta" title={`Halo, ${profile.full_name.split(" ")[0]}`} description="Lanjutkan kelas, pantau ujian, dan lihat sertifikat Anda." message={pesan} error={error} /><section className="dashboard-section" id="kursus-saya"><div className="dashboard-section-head"><div><p className="eyebrow">Program belajar</p><h2>Kursus Anda</h2></div></div><div className="student-course-grid">{courses?.map((course) => { const enrollment = enrollmentByCourse.get(course.id); return <article key={course.id}><div className="course-monogram">{course.level === "Dasar" ? "D" : "L"}</div><span>Microsoft Office · {course.level}</span><h3>{course.title}</h3><p>{course.short_description}</p>{enrollment ? <><StatusPill status={enrollment.status} />{enrollment.status === "active" ? <Link className="button button-dark" href={`/dashboard/kursus/${course.id}`}>Buka kursus <ArrowRight size={17} /></Link> : <a className="button button-outline" href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "6281370007002"}?text=${encodeURIComponent(`Halo, saya ingin mengirim bukti pembayaran untuk ${course.title}.`)}`} target="_blank" rel="noreferrer">Kirim bukti via WhatsApp</a>}</> : <form action={requestEnrollment}><input type="hidden" name="courseId" value={course.id} /><SubmitButton>Ajukan akses <ArrowRight size={17} /></SubmitButton></form>}</article>; })}</div></section><section className="dashboard-section" id="sertifikat"><div className="dashboard-section-head"><div><p className="eyebrow">Dokumen kelulusan</p><h2>Sertifikat</h2></div></div>{signedCertificates.length ? <div className="certificate-list">{signedCertificates.map((certificate) => <div key={certificate.id}><BadgeCheck /><span><strong>{certificate.program_name}</strong><small>{certificate.certificate_number} · {formatDate(certificate.issued_at)}</small></span>{certificate.signedUrl && <a className="button button-outline" href={certificate.signedUrl} target="_blank" rel="noreferrer">Unduh PDF</a>}</div>)}</div> : <div className="empty-state"><BadgeCheck /><h3>Belum ada sertifikat</h3><p>Sertifikat diterbitkan admin setelah semua ujian wajib berstatus Lulus.</p></div>}</section></div>;
+  return (
+    <div>
+      <DashboardHeading
+        eyebrow="Dashboard peserta"
+        title={`Halo, ${profile.full_name.split(" ")[0]}`}
+        description="Pilih paket kursus, konfirmasi pembayaran, kumpulkan ujian praktik, dan unduh sertifikat resmi Anda."
+        message={pesan}
+        error={error}
+      />
+      {hasPending && (
+        <div className="alert alert-success" style={{ marginBottom: "1.5rem" }}>
+          <strong>Langkah aktivasi pembayaran:</strong> Hubungi admin melalui tombol WhatsApp di paket yang berstatus <em>Menunggu</em> untuk mendapatkan nomor rekening / QRIS resmi LPKP MENTARI dan mengirimkan bukti transfer. Akses ujian diaktifkan admin setelah pembayaran terverifikasi.
+        </div>
+      )}
+      <section className="dashboard-section" id="kursus-saya">
+        <div className="dashboard-section-head">
+          <div>
+            <p className="eyebrow">Program belajar</p>
+            <h2>Kursus Anda</h2>
+          </div>
+        </div>
+        <div className="student-course-grid">
+          {orderedCourses.map((course) => {
+            const enrollment = enrollmentByCourse.get(course.id);
+            const isSelected = Boolean(kursus && course.slug === kursus);
+            const waText = `Halo Admin LPKP MENTARI, saya ${profile.full_name} ingin meminta info rekening pembayaran dan mengirim bukti transfer untuk paket ${course.title} (${formatCurrency(Number(course.price))}).`;
+            return (
+              <article key={course.id}>
+                <div className="course-monogram">{getCourseMonogram(course.slug, course.level)}</div>
+                <span>Program · {course.level} · {formatCurrency(Number(course.price))}</span>
+                <h3>{course.title}</h3>
+                <p>{course.short_description}</p>
+                {isSelected && !enrollment && <p><strong>Paket yang Anda pilih — klik Ajukan akses untuk mendaftar.</strong></p>}
+                {enrollment ? (
+                  <>
+                    <StatusPill status={enrollment.status} />
+                    {enrollment.status === "active" ? (
+                      <Link className="button button-dark" href={`/dashboard/kursus/${course.id}`}>
+                        Buka ruang ujian <ArrowRight size={17} />
+                      </Link>
+                    ) : (
+                      <a
+                        className="button button-outline"
+                        href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(waText)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Konfirmasi pembayaran via WhatsApp
+                      </a>
+                    )}
+                  </>
+                ) : (
+                  <form action={requestEnrollment}>
+                    <input type="hidden" name="courseId" value={course.id} />
+                    <SubmitButton>Ajukan akses <ArrowRight size={17} /></SubmitButton>
+                  </form>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+      <section className="dashboard-section" id="sertifikat">
+        <div className="dashboard-section-head">
+          <div>
+            <p className="eyebrow">Dokumen kelulusan</p>
+            <h2>Sertifikat</h2>
+          </div>
+        </div>
+        {signedCertificates.length ? (
+          <div className="certificate-list">
+            {signedCertificates.map((certificate) => (
+              <div key={certificate.id}>
+                <BadgeCheck />
+                <span>
+                  <strong>{certificate.program_name}</strong>
+                  <small>{certificate.certificate_number} · {formatDate(certificate.issued_at)}</small>
+                </span>
+                {certificate.signedUrl && (
+                  <a className="button button-outline" href={certificate.signedUrl} target="_blank" rel="noreferrer">
+                    Unduh PDF
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <BadgeCheck />
+            <h3>Belum ada sertifikat</h3>
+            <p>Sertifikat diterbitkan admin setelah semua ujian praktik wajib berstatus Lulus.</p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }
 
 function DashboardHeading({ eyebrow, title, description, message, error }: { eyebrow: string; title: string; description: string; message?: string; error?: string }) { return <header className="dashboard-heading"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p>{(message || error) && <div className={error ? "alert alert-error" : "alert alert-success"}>{error ?? message}</div>}</header>; }

@@ -6,7 +6,7 @@ export type CourseCatalogItem = {
   description: string;
   price: number;
   level: string;
-  status: "active" | "draft" | "archived";
+  status: "active" | "draft" | "inactive";
 };
 
 export type CourseApp = {
@@ -148,9 +148,34 @@ export function getCourseApps(slug: string): readonly CourseApp[] {
   return courseAppsMap[slug] ?? learningApps;
 }
 
+export const allApplicationOptions: readonly string[] = Array.from(
+  new Set(Object.values(courseAppsMap).flatMap((apps) => apps.map((app) => app.name)))
+);
+
+export const courseCertificateCodeMap: Record<string, string> = {
+  "office-dasar": "OFC-D",
+  "office-lanjutan": "OFC-L",
+  "photoshop-coreldraw": "DSG",
+  "rpl-web-desain-dasar": "RPL-D",
+  "rpl-web-desain-terampil": "RPL-T",
+  "komputer-akuntansi": "AKT",
+  "tkj-teknik-komputer-jaringan": "TKJ",
+};
+
+export function getCourseCertificateCode(slug?: string | null): string {
+  if (!slug) return "LPKM";
+  return courseCertificateCodeMap[slug] ?? "LPKM";
+}
+
+export function getCourseMonogram(slug: string, level: string): string {
+  const apps = courseAppsMap[slug];
+  if (apps?.[0]?.mark) return apps[0].mark;
+  return level.slice(0, 2).toUpperCase();
+}
+
 export function getCourseDuration(slug: string): string {
   if (slug === "office-dasar" || slug === "office-lanjutan") {
-    return "18 materi + 6 ujian";
+    return "18 sesi + 6 ujian";
   }
   return "24x Pertemuan @ 2 Jam";
 }
@@ -158,17 +183,17 @@ export function getCourseDuration(slug: string): string {
 export function getCourseFeatures(slug: string): readonly string[] {
   if (slug === "office-dasar" || slug === "office-lanjutan") {
     return [
-      "18 materi video",
-      "6 ujian praktik",
-      "Penilaian pengajar",
-      "Bimbingan remote",
-      "Sertifikat digital",
+      "18 sesi bimbingan & praktik",
+      "6 ujian praktik terstruktur",
+      "Penilaian langsung pengajar",
+      "Bimbingan remote WhatsApp & AnyDesk",
+      "Sertifikat digital resmi LPKP MENTARI",
     ];
   }
   return [
     "24x pertemuan @ 2 jam (120 menit)",
     "Materi praktik & studi kasus nyata",
-    "Penilaian tugas & feedback pengajar",
+    "Penilaian ujian & feedback pengajar",
     "Bimbingan remote via WhatsApp & AnyDesk",
     "Sertifikat kompetensi resmi LPKP MENTARI",
   ];

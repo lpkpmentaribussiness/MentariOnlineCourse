@@ -2,6 +2,7 @@ import { BadgeCheck, Download, FileText, ShieldCheck } from "lucide-react";
 import { StatusPill } from "@/components/status-pill";
 import { SubmitButton } from "@/components/submit-button";
 import { requireProfile } from "@/lib/auth";
+import { getCourseCertificateCode } from "@/lib/course-catalog";
 import { createClient } from "@/lib/supabase/server";
 import { issueCertificate, updateCertificateVisibility } from "../../actions";
 
@@ -37,7 +38,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
         const participant = Array.isArray(item.profiles) ? item.profiles[0] : item.profiles;
         const course = Array.isArray(item.courses) ? item.courses[0] : item.courses;
         const passedAll = item.examCount > 0 && item.passedCount === item.examCount;
-        const code = course?.slug === "office-lanjutan" ? "OFC-L" : "OFC-D";
+        const code = getCourseCertificateCode(course?.slug);
         return <article key={item.id}><div><ShieldCheck /><span><small>{course?.title}</small><h3>{participant?.full_name}</h3><p>{item.passedCount} dari {item.examCount} ujian Lulus</p></span></div>{passedAll ? <form action={issueCertificate}><input type="hidden" name="enrollmentId" value={item.id} /><label>Nomor sertifikat<input name="certificateNumber" placeholder={`LPKPM/${code}/${new Date().getFullYear()}/0001`} required /></label><SubmitButton><FileText size={17} /> Terbitkan PDF</SubmitButton></form> : <StatusPill status="revision" />}</article>;
       })}{!eligible.length && <div className="empty-state"><BadgeCheck /><h3>Belum ada kandidat baru</h3><p>Peserta akan muncul setelah enrollment aktif.</p></div>}</div>
     </section>

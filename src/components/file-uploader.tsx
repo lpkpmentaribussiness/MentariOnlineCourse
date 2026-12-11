@@ -4,7 +4,25 @@ import { useState } from "react";
 import { CheckCircle2, LoaderCircle, UploadCloud } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-const allowedExtensions = ["docx", "xlsx", "pptx", "pdf"];
+const allowedExtensions = [
+  "docx",
+  "xlsx",
+  "pptx",
+  "pdf",
+  "zip",
+  "rar",
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+  "psd",
+  "cdr",
+  "html",
+  "css",
+  "js",
+  "pkt",
+  "rsc",
+];
 
 export function FileUploader({ userId, enrollmentId, lessonId }: { userId: string; enrollmentId: string; lessonId: string }) {
   const [message, setMessage] = useState("");
@@ -14,7 +32,7 @@ export function FileUploader({ userId, enrollmentId, lessonId }: { userId: strin
     const file = formData.get("file");
     if (!(file instanceof File) || !file.size) return;
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!allowedExtensions.includes(extension)) return setMessage("Gunakan file DOCX, XLSX, PPTX, atau PDF.");
+    if (!allowedExtensions.includes(extension)) return setMessage("Format tidak didukung. Gunakan DOCX, XLSX, PPTX, PDF, ZIP, gambar, atau file proyek.");
     if (file.size > 20 * 1024 * 1024) return setMessage("Ukuran file melebihi 20 MB.");
     setLoading(true); setMessage("");
     const supabase = createClient();
@@ -28,5 +46,5 @@ export function FileUploader({ userId, enrollmentId, lessonId }: { userId: strin
     window.location.reload();
   }
 
-  return <form action={upload} className="upload-form"><label htmlFor={`file-${lessonId}`}><UploadCloud />Pilih file ujian</label><input id={`file-${lessonId}`} name="file" type="file" accept=".docx,.xlsx,.pptx,.pdf" required /><button className="button button-dark" disabled={loading}>{loading ? <LoaderCircle className="spin" /> : <CheckCircle2 />} Upload ujian</button>{message && <p>{message}</p>}<small>DOCX, XLSX, PPTX, atau PDF. Maksimal 20 MB.</small></form>;
+  return <form action={upload} className="upload-form"><label htmlFor={`file-${lessonId}`}><UploadCloud />Pilih file ujian</label><input id={`file-${lessonId}`} name="file" type="file" accept=".docx,.xlsx,.pptx,.pdf,.zip,.rar,.png,.jpg,.jpeg,.webp,.psd,.cdr,.html,.css,.js,.pkt,.rsc" required /><button className="button button-dark" disabled={loading}>{loading ? <LoaderCircle className="spin" /> : <CheckCircle2 />} Upload ujian</button>{message && <p>{message}</p>}<small>DOCX, XLSX, PPTX, PDF, ZIP, gambar, atau file proyek. Maksimal 20 MB.</small></form>;
 }

@@ -124,10 +124,14 @@ export async function updateCourseStatus(formData: FormData) {
   revalidatePath("/dashboard/admin/kursus");
 }
 
+const applicationSchema = z.string().trim().min(2).max(60);
+
 export async function createLesson(formData: FormData) {
   await requireProfile(["admin", "instructor"]);
   const courseId = value(formData, "courseId");
-  const application = z.enum(["Word", "Excel", "PowerPoint"]).parse(value(formData, "application"));
+  const applicationParsed = applicationSchema.safeParse(value(formData, "application"));
+  if (!applicationParsed.success) dashboardMessage("/dashboard/admin/kursus", "Nama modul/aplikasi minimal 2 karakter", true);
+  const application = applicationParsed.data;
   const videoUrlInput = value(formData, "videoUrl");
   const videoUrl = normalizeBunnyEmbedUrl(videoUrlInput);
   if (videoUrlInput && !videoUrl) dashboardMessage("/dashboard/admin/kursus", "Gunakan URL embed resmi Bunny Stream dari player.mediadelivery.net", true);
@@ -143,7 +147,9 @@ export async function updateLesson(formData: FormData) {
   await requireProfile(["admin", "instructor"]);
   const lessonId = value(formData, "lessonId");
   const courseId = value(formData, "courseId");
-  const application = z.enum(["Word", "Excel", "PowerPoint"]).parse(value(formData, "application"));
+  const applicationParsed = applicationSchema.safeParse(value(formData, "application"));
+  if (!applicationParsed.success) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, "Nama modul/aplikasi minimal 2 karakter", true);
+  const application = applicationParsed.data;
   const videoUrlInput = value(formData, "videoUrl");
   const videoUrl = normalizeBunnyEmbedUrl(videoUrlInput);
   if (videoUrlInput && !videoUrl) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, "Gunakan URL embed resmi Bunny Stream dari player.mediadelivery.net", true);
@@ -157,7 +163,7 @@ export async function issueCertificate(formData: FormData) {
   const profile = await requireProfile(["admin"]);
   const enrollmentId = value(formData, "enrollmentId");
   const certificateNumber = value(formData, "certificateNumber").toUpperCase();
-  if (!/^LPKPM\/OFC-[DL]\/\d{4}\/\d{4}$/.test(certificateNumber)) dashboardMessage("/dashboard/admin/sertifikat", "Format nomor sertifikat tidak valid", true);
+  if (!/^LPKPM\/[A-Z0-9-]{2,12}\/\d{4}\/\d{4}$/.test(certificateNumber)) dashboardMessage("/dashboard/admin/sertifikat", "Format nomor sertifikat tidak valid (contoh: LPKPM/TKJ/2026/0001)", true);
   const supabase = await createClient();
   const { data: enrollment, error: enrollmentError } = await supabase.from("enrollments").select("id, user_id, course_id, profiles!enrollments_user_id_fkey(full_name), courses(title)").eq("id", enrollmentId).eq("status", "active").single();
   if (enrollmentError || !enrollment) dashboardMessage("/dashboard/admin/sertifikat", "Enrollment aktif tidak ditemukan", true);
@@ -167,7 +173,7 @@ export async function issueCertificate(formData: FormData) {
   const participant = Array.isArray(enrollment.profiles) ? enrollment.profiles[0] : enrollment.profiles;
   const course = Array.isArray(enrollment.courses) ? enrollment.courses[0] : enrollment.courses;
   const fullName = participant?.full_name ?? "Peserta LPKP MENTARI";
-  const courseTitle = course?.title ?? "Microsoft Office";
+  const courseTitle = course?.title ?? "Program Pelatihan LPKP MENTARI";
 
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([841.89, 595.28]);
@@ -176,15 +182,23 @@ export async function issueCertificate(formData: FormData) {
   const sansBold = await pdf.embedFont(StandardFonts.HelveticaBold);
   page.drawRectangle({ x: 22, y: 22, width: 797.89, height: 551.28, borderWidth: 2, borderColor: rgb(0.08, 0.20, 0.29) });
   page.drawRectangle({ x: 34, y: 34, width: 773.89, height: 527.28, borderWidth: 1, borderColor: rgb(0.85, 0.62, 0.05) });
-  page.drawText("LPKP MENTARI", { x: 340, y: 518, size: 16, font: sansBold, color: rgb(0.05, 0.18, 0.26) });
-  page.drawText("SERTIFIKAT KOMPETENSI", { x: 224, y: 440, size: 30, font: serif, color: rgb(0.05, 0.18, 0.26) });
-  page.drawText("Diberikan kepada", { x: 365, y: 389, size: 11, font: sans, color: rgb(0.35, 0.40, 0.43) });
-  const nameWidth = serif.widthOfTextAtSize(fullName, 27);
-  page.drawText(fullName, { x: (841.89 - nameWidth) / 2, y: 344, size: 27, font: serif, color: rgb(0.05, 0.18, 0.26) });
+  const orgText = "LPKP MENTARI";
+  const orgWidth = sansBold.widthOfTextAtSize(orgText, 16);
+  page.drawText(orgText, { x: (841.89 - orgWidth) / 2, y: 518, size: 16, font: sansBold, color: rgb(0.05, 0.18, 0.26) });
+  const headingText = "SERTIFIKAT KOMPETENSI";
+  const headingWidth = serif.widthOfTextAtSize(headingText, 30);
+  page.drawText(headingText, { x: (841.89 - headingWidth) / 2, y: 440, size: 30, font: serif, color: rgb(0.05, 0.18, 0.26) });
+  const givenText = "Diberikan kepada";
+  const givenWidth = sans.widthOfTextAtSize(givenText, 11);
+  page.drawText(givenText, { x: (841.89 - givenWidth) / 2, y: 389, size: 11, font: sans, color: rgb(0.35, 0.40, 0.43) });
+  const nameSize = serif.widthOfTextAtSize(fullName, 27) > 680 ? 22 : 27;
+  const nameWidth = serif.widthOfTextAtSize(fullName, nameSize);
+  page.drawText(fullName, { x: (841.89 - nameWidth) / 2, y: 344, size: nameSize, font: serif, color: rgb(0.05, 0.18, 0.26) });
   page.drawLine({ start: { x: 210, y: 330 }, end: { x: 632, y: 330 }, thickness: 1, color: rgb(0.75, 0.68, 0.42) });
   const programText = `telah menyelesaikan program ${courseTitle}`;
-  const programWidth = sans.widthOfTextAtSize(programText, 13);
-  page.drawText(programText, { x: (841.89 - programWidth) / 2, y: 296, size: 13, font: sans, color: rgb(0.2, 0.25, 0.29) });
+  const programSize = sans.widthOfTextAtSize(programText, 13) > 680 ? 11 : 13;
+  const programWidth = sans.widthOfTextAtSize(programText, programSize);
+  page.drawText(programText, { x: (841.89 - programWidth) / 2, y: 296, size: programSize, font: sans, color: rgb(0.2, 0.25, 0.29) });
   page.drawText(`Nomor: ${certificateNumber}`, { x: 70, y: 78, size: 10, font: sans, color: rgb(0.3, 0.35, 0.38) });
   page.drawText(`Diterbitkan: ${new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(new Date())}`, { x: 585, y: 78, size: 10, font: sans, color: rgb(0.3, 0.35, 0.38) });
   const pdfBytes = await pdf.save();

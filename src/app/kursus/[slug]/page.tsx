@@ -45,11 +45,31 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
 
       <section className="section course-detail-band">
         <div className="shell detail-grid">
-          <article><CirclePlay /><h2>Coba materi pertama gratis</h2><p>Kenali gaya belajar dan kualitas panduan sebelum mendaftar.</p>{previewLessons.length ? previewLessons.map((lesson) => <div className="preview-lesson" key={lesson.id}><span>{lesson.application}</span><strong>{lesson.title}</strong><BunnyVideoPlayer url={lesson.video_url} title={lesson.title} emptyMessage="Video preview siap dihubungkan ke Bunny Stream" /></div>) : <div className="video-placeholder"><CirclePlay /><span>Video preview siap dihubungkan ke Bunny Stream</span></div>}</article>
+          <article>
+            <CirclePlay />
+            {previewLessons.some((lesson) => Boolean(lesson.video_url)) ? (
+              <>
+                <h2>Coba materi pertama gratis</h2>
+                <p>Kenali gaya belajar dan kualitas panduan sebelum mendaftar.</p>
+                {previewLessons.filter((lesson) => Boolean(lesson.video_url)).map((lesson) => (
+                  <div className="preview-lesson" key={lesson.id}>
+                    <span>{lesson.application}</span>
+                    <strong>{lesson.title}</strong>
+                    <BunnyVideoPlayer url={lesson.video_url} title={lesson.title} emptyMessage="" />
+                  </div>
+                ))}
+              </>
+            ) : (
+              <>
+                <h2>Bimbingan langsung &amp; ujian resmi</h2>
+                <p>Pembelajaran dilaksanakan secara terarah bersama pengajar melalui bimbingan intensif, WhatsApp, dan bantuan remote AnyDesk. Seluruh pengumpulan ujian praktik, evaluasi pengajar, hingga penerbitan sertifikat digital dikelola langsung melalui portal ini.</p>
+              </>
+            )}
+          </article>
           <div className="feature-stack">
-            <div><FileCheck2 /><span><strong>Ujian berbasis file</strong><small>DOCX, XLSX, PPTX, atau PDF hingga 20 MB</small></span></div>
-            <div><Headphones /><span><strong>Dibimbing saat buntu</strong><small>WhatsApp, AnyDesk, dan audio dengan pengajar</small></span></div>
-            <div><LockKeyhole /><span><strong>Akses khusus peserta</strong><small>Materi lengkap terbuka setelah pembayaran aktif</small></span></div>
+            <div><FileCheck2 /><span><strong>Ujian berbasis file proyek</strong><small>DOCX, XLSX, PPTX, PDF, ZIP, gambar/desain hingga 20 MB</small></span></div>
+            <div><Headphones /><span><strong>Dibimbing pengajar</strong><small>Bimbingan intensif, WhatsApp, dan bantuan remote AnyDesk</small></span></div>
+            <div><LockKeyhole /><span><strong>Sertifikat resmi terverifikasi</strong><small>Terbit otomatis setelah seluruh ujian praktik berstatus Lulus</small></span></div>
           </div>
         </div>
       </section>
