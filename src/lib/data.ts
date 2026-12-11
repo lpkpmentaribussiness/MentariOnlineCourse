@@ -1,9 +1,18 @@
+import { createClient as createAnonClient } from "@supabase/supabase-js";
 import { fallbackCourses } from "@/lib/course-catalog";
-import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/database.types";
+
+function createPublicClient() {
+  return createAnonClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}
 
 export async function getPublicCourses() {
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("courses")
       .select("id, slug, title, short_description, description, price, level, status")
@@ -23,7 +32,7 @@ export async function getPublicCourses() {
 export async function getPublicCourse(slug: string) {
   const fallback = fallbackCourses.find((course) => course.slug === slug) ?? null;
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const { data } = await supabase
       .from("courses")
       .select("id, slug, title, short_description, description, price, level, status")

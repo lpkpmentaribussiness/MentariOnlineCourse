@@ -3,11 +3,15 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CirclePlay, FileCheck2, Headphones, LockKeyhole } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { BunnyVideoPlayer } from "@/components/bunny-video-player";
-import { getCourseApps, getCourseFeatures } from "@/lib/course-catalog";
+import { fallbackCourses, getCourseApps, getCourseFeatures } from "@/lib/course-catalog";
 import { formatCurrency } from "@/lib/format";
 import { getPublicCourse } from "@/lib/data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+
+export function generateStaticParams() {
+  return fallbackCourses.map((course) => ({ slug: course.slug }));
+}
 
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

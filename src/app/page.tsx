@@ -16,7 +16,7 @@ import { getCourseApps, getCourseDuration } from "@/lib/course-catalog";
 import { formatCurrency } from "@/lib/format";
 import { getPublicCourses } from "@/lib/data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
   const courses = await getPublicCourses();
@@ -25,7 +25,7 @@ export default async function HomePage() {
   return (
     <main>
       <section className="hero">
-        <Image src="/images/hero-learning.png" alt="Peserta LPKP MENTARI belajar online melalui laptop" fill priority sizes="100vw" className="hero-image" />
+        <Image src="/images/hero-learning.webp" alt="Peserta LPKP MENTARI belajar online melalui laptop" fill priority sizes="100vw" className="hero-image" />
         <div className="hero-shade" />
         <SiteHeader inverse />
         <div className="hero-content shell">

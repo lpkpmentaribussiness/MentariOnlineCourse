@@ -101,6 +101,8 @@ export async function createCourse(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("courses").insert({ title: parsed.data.title, slug: parsed.data.slug, short_description: parsed.data.shortDescription, description: parsed.data.description, price: parsed.data.price, level: parsed.data.level, status: parsed.data.status, created_by: profile.id });
   if (error) dashboardMessage("/dashboard/admin/kursus", error.message, true);
+  revalidatePath("/");
+  revalidatePath("/kursus/[slug]", "page");
   revalidatePath("/dashboard/admin/kursus");
 }
 
@@ -112,6 +114,8 @@ export async function updateCourse(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("courses").update({ title: parsed.data.title, slug: parsed.data.slug, short_description: parsed.data.shortDescription, description: parsed.data.description, price: parsed.data.price, level: parsed.data.level, status: parsed.data.status }).eq("id", courseId);
   if (error) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, error.message, true);
+  revalidatePath("/");
+  revalidatePath("/kursus/[slug]", "page");
   dashboardMessage(`/dashboard/admin/kursus/${courseId}`, "Data kursus berhasil diperbarui");
 }
 
@@ -121,6 +125,8 @@ export async function updateCourseStatus(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("courses").update({ status }).eq("id", value(formData, "courseId"));
   if (error) dashboardMessage("/dashboard/admin/kursus", error.message, true);
+  revalidatePath("/");
+  revalidatePath("/kursus/[slug]", "page");
   revalidatePath("/dashboard/admin/kursus");
 }
 
@@ -140,6 +146,7 @@ export async function createLesson(formData: FormData) {
     course_id: courseId, application, title: value(formData, "title"), description: value(formData, "description"), instructions: value(formData, "instructions"), video_url: videoUrl, exercise_file_url: value(formData, "exerciseFileUrl") || null, position: Number(value(formData, "position")), is_exam: value(formData, "isExam") === "true", is_preview: value(formData, "isPreview") === "true",
   });
   if (error) dashboardMessage("/dashboard/admin/kursus", error.message, true);
+  revalidatePath("/kursus/[slug]", "page");
   revalidatePath("/dashboard/admin/kursus");
 }
 
@@ -156,6 +163,7 @@ export async function updateLesson(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("lessons").update({ application, title: value(formData, "title"), description: value(formData, "description"), instructions: value(formData, "instructions"), video_url: videoUrl, exercise_file_url: value(formData, "exerciseFileUrl") || null, position: Number(value(formData, "position")), is_exam: value(formData, "isExam") === "true", is_preview: value(formData, "isPreview") === "true" }).eq("id", lessonId);
   if (error) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, error.message, true);
+  revalidatePath("/kursus/[slug]", "page");
   dashboardMessage(`/dashboard/admin/kursus/${courseId}`, "Materi berhasil diperbarui");
 }
 

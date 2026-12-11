@@ -1,9 +1,10 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type UserRole = "admin" | "instructor" | "participant";
 
-export async function getCurrentProfile() {
+export const getCurrentProfile = cache(async () => {
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
   if (!authData.user) return null;
@@ -16,7 +17,7 @@ export async function getCurrentProfile() {
 
   if (!profile) return null;
   return { ...profile, email: authData.user.email ?? "" } as typeof profile & { email: string };
-}
+});
 
 export async function requireProfile(roles?: UserRole[]) {
   const profile = await getCurrentProfile();
