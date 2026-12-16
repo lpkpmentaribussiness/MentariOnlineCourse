@@ -2,38 +2,44 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { CheckCircle2, LoaderCircle, UploadCloud } from "lucide-react";
-import { Upload } from "tus-js-client";
 
-type UploadCredentials = {
-  endpoint: string;
-  libraryId: string;
+type UploadSession = {
   videoId: string;
-  expiresAt: number;
-  signature: string;
-  embedUrl: string;
+  uploadToken: string;
+  chunkUrl: string;
+  completeUrl: string;
+  statusUrl: string;
+  canonicalUrl: string;
+  maxChunkBytes?: number;
 };
 
 type ApiError = { error?: string };
 
 const VIDEO_EXTENSION = /\.(4mv|amv|avi|flv|m4p|m4v|mkv|mov|mp4|mpeg|mpg|mxf|ogg|ts|vod|webm|wmv)$/i;
-const UPLOAD_STORAGE_PREFIX = "mentari:bunny-upload:";
+const DEFAULT_CHUNK_SIZE = 20 * 1024 * 1024; // 20 MB per chunk (aman di bawah batas 100 MB Cloudflare)
 
-function uploadStorageKey(file: File) {
-  return `${UPLOAD_STORAGE_PREFIX}${file.name}:${file.size}:${file.lastModified}`;
-}
-
-function readUploadCredentials(file: File) {
-  try {
-    const stored = localStorage.getItem(uploadStorageKey(file));
-    if (!stored) return null;
-    const credentials = JSON.parse(stored) as UploadCredentials;
-    if (credentials.expiresAt <= Math.floor(Date.now() / 1000) + 60) {
-      localStorage.removeItem(uploadStorageKey(file));
-      return null;
+async function uploadChunkWithRetry(url: string, token: string, chunk: Blob, maxRetries = 4) {
+  let attempt = 0;
+  while (true) {
+    try {
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "X-Upload-Token": token,
+          "Content-Type": "application/octet-stream",
+        },
+        body: chunk,
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as ApiError;
+        throw new Error(body.error || `Gagal unggah chunk (HTTP ${res.status})`);
+      }
+      return;
+    } catch (err) {
+      attempt += 1;
+      if (attempt >= maxRetries) throw err;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
     }
-    return credentials;
-  } catch {
-    return null;
   }
 }
 
@@ -41,7 +47,6 @@ export function BunnyVideoUploader({ defaultValue = "" }: { defaultValue?: strin
   const inputId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const uploadRef = useRef<Upload | null>(null);
   const [videoUrl, setVideoUrl] = useState(defaultValue ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
@@ -56,7 +61,7 @@ export function BunnyVideoUploader({ defaultValue = "" }: { defaultValue?: strin
       if (!uploading) return;
       event.preventDefault();
       setHasError(true);
-      setMessage("Tunggu sampai upload video selesai");
+      setMessage("Tunggu sampai upload & enkripsi video selesai");
     };
     form.addEventListener("submit", blockSubmitDuringUpload);
     return () => form.removeEventListener("submit", blockSubmitDuringUpload);
@@ -85,61 +90,76 @@ export function BunnyVideoUploader({ defaultValue = "" }: { defaultValue?: strin
     if (!file || uploading) return;
     setUploading(true);
     setHasError(false);
-    setMessage("Menyiapkan upload...");
+    setProgress(0);
+    setMessage("Menyiapkan sesi upload terenkripsi...");
 
     try {
       const form = rootRef.current?.closest("form");
       const lessonTitle = form ? String(new FormData(form).get("title") ?? "").trim() : "";
-      let result = readUploadCredentials(file);
-      if (!result) {
-        const response = await fetch("/api/admin/bunny-upload", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: lessonTitle || file.name.replace(/\.[^.]+$/, "") }),
-        });
-        const responseBody = (await response.json()) as UploadCredentials & ApiError;
-        if (!response.ok) throw new Error(responseBody.error || "Upload tidak dapat dimulai");
-        result = responseBody;
-        localStorage.setItem(uploadStorageKey(file), JSON.stringify(result));
+
+      const initRes = await fetch("/api/admin/video-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: lessonTitle || file.name.replace(/\.[^.]+$/, ""),
+          filename: file.name,
+        }),
+      });
+      const session = (await initRes.json().catch(() => ({}))) as UploadSession & ApiError;
+      if (!initRes.ok || !session.videoId) {
+        throw new Error(session.error || "Upload tidak dapat dimulai");
       }
 
-      const upload = new Upload(file, {
-        endpoint: result.endpoint,
-        retryDelays: [0, 3000, 5000, 10000, 20000, 60000],
-        headers: {
-          AuthorizationSignature: result.signature,
-          AuthorizationExpire: String(result.expiresAt),
-          LibraryId: result.libraryId,
-          VideoId: result.videoId,
-        },
-        metadata: {
-          filetype: file.type || "application/octet-stream",
-          title: lessonTitle || file.name,
-        },
-        removeFingerprintOnSuccess: true,
-        onProgress(bytesUploaded, bytesTotal) {
-          setProgress(bytesTotal ? Math.round((bytesUploaded / bytesTotal) * 100) : 0);
-          setMessage(`Mengunggah ${Math.round((bytesUploaded / bytesTotal) * 100)}%`);
-        },
-        onError(error) {
-          setUploading(false);
-          setHasError(true);
-          setMessage(error.message || "Upload video gagal");
-        },
-        onSuccess() {
-          localStorage.removeItem(uploadStorageKey(file));
-          setVideoUrl(result.embedUrl);
-          setProgress(100);
-          setUploading(false);
-          setHasError(false);
-          setMessage("Upload selesai, video sedang diproses Bunny");
-        },
-      });
+      const chunkSize = Math.min(DEFAULT_CHUNK_SIZE, session.maxChunkBytes || DEFAULT_CHUNK_SIZE);
+      let offset = 0;
+      while (offset < file.size) {
+        const end = Math.min(offset + chunkSize, file.size);
+        const slice = file.slice(offset, end);
+        await uploadChunkWithRetry(`${session.chunkUrl}?offset=${offset}`, session.uploadToken, slice);
+        offset = end;
+        const pct = Math.round((offset / file.size) * 100);
+        setProgress(pct);
+        setMessage(`Mengunggah ${pct}%`);
+      }
 
-      uploadRef.current = upload;
-      const previousUploads = await upload.findPreviousUploads();
-      if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
-      upload.start();
+      setMessage("Memproses enkripsi HLS AES-128 di server...");
+      const completeRes = await fetch(session.completeUrl, {
+        method: "POST",
+        headers: {
+          "X-Upload-Token": session.uploadToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({}),
+      });
+      if (!completeRes.ok) {
+        const body = (await completeRes.json().catch(() => ({}))) as ApiError;
+        throw new Error(body.error || "Gagal memicu enkripsi video");
+      }
+
+      // Poll status sampai siap (maks ~5 menit untuk video panjang)
+      let ready = false;
+      for (let i = 0; i < 200; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        const stRes = await fetch(session.statusUrl, {
+          headers: { "X-Upload-Token": session.uploadToken },
+          cache: "no-store",
+        });
+        if (!stRes.ok) continue;
+        const st = (await stRes.json().catch(() => ({}))) as { status?: string; error?: string };
+        if (st.status === "ready") {
+          ready = true;
+          break;
+        }
+        if (st.status === "error") {
+          throw new Error(st.error || "Gagal mengenkripsi video di server");
+        }
+      }
+
+      setVideoUrl(session.canonicalUrl);
+      setProgress(100);
+      setUploading(false);
+      setHasError(false);
+      setMessage(ready ? "Video terenkripsi siap diputar (jangan lupa klik Simpan)" : "Upload selesai, enkripsi berjalan di latar belakang");
     } catch (error) {
       setUploading(false);
       setHasError(true);
@@ -150,7 +170,7 @@ export function BunnyVideoUploader({ defaultValue = "" }: { defaultValue?: strin
   return (
     <div ref={rootRef} className="bunny-upload-field span-2">
       <div className="bunny-upload-head">
-        <span>Video Bunny Stream</span>
+        <span>Video Server Mentari (HLS AES-128)</span>
         <strong className={hasError ? "is-error" : videoUrl ? "is-connected" : ""}>
           {uploading ? <LoaderCircle size={14} className="spin" /> : videoUrl ? <CheckCircle2 size={14} /> : null}
           {message}
@@ -171,7 +191,7 @@ export function BunnyVideoUploader({ defaultValue = "" }: { defaultValue?: strin
         />
         <button type="button" className="button button-dark" disabled={!file || uploading} onClick={startUpload}>
           {uploading ? <LoaderCircle size={17} className="spin" /> : <UploadCloud size={17} />}
-          {uploading ? "Mengunggah" : "Upload video"}
+          {uploading ? "Memproses" : "Upload video"}
         </button>
       </div>
       {(uploading || progress > 0) && (
@@ -180,8 +200,14 @@ export function BunnyVideoUploader({ defaultValue = "" }: { defaultValue?: strin
         </div>
       )}
       <label className="bunny-url-fallback">
-        URL Bunny Stream
-        <input name="videoUrl" type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://player.mediadelivery.net/embed/..." />
+        URL Video Terenkripsi
+        <input
+          name="videoUrl"
+          type="url"
+          value={videoUrl}
+          onChange={(event) => setVideoUrl(event.target.value)}
+          placeholder="https://stream.lpkpmentari.id/play/vid_.../index.m3u8"
+        />
       </label>
     </div>
   );

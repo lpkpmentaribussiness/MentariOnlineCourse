@@ -50,6 +50,8 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
               url={lesson.video_url}
               title={lesson.title}
               emptyMessage=""
+              uid={profile.id}
+              watermarkText={profile.email ? `${profile.full_name} · ${profile.email}` : profile.full_name}
             />
           )}
           <div>

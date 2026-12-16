@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
-import { normalizeBunnyEmbedUrl } from "@/lib/bunny-stream";
+import { normalizeCourseVideoUrl } from "@/lib/mentari-stream";
 import { maskParticipantName } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -163,8 +163,8 @@ export async function createLesson(formData: FormData) {
   if (!applicationParsed.success) dashboardMessage("/dashboard/admin/kursus", "Nama modul/aplikasi minimal 2 karakter", true);
   const application = applicationParsed.data;
   const videoUrlInput = value(formData, "videoUrl");
-  const videoUrl = normalizeBunnyEmbedUrl(videoUrlInput);
-  if (videoUrlInput && !videoUrl) dashboardMessage("/dashboard/admin/kursus", "Gunakan URL embed resmi Bunny Stream dari player.mediadelivery.net", true);
+  const videoUrl = normalizeCourseVideoUrl(videoUrlInput);
+  if (videoUrlInput && !videoUrl) dashboardMessage("/dashboard/admin/kursus", "Gunakan URL video resmi dari stream.lpkpmentari.id atau player.mediadelivery.net", true);
   const supabase = await createClient();
   const { error } = await supabase.from("lessons").insert({
     course_id: courseId, application, title: value(formData, "title"), description: value(formData, "description"), instructions: value(formData, "instructions"), video_url: videoUrl, exercise_file_url: value(formData, "exerciseFileUrl") || null, position: Number(value(formData, "position")), is_exam: value(formData, "isExam") === "true", is_preview: value(formData, "isPreview") === "true",
@@ -182,8 +182,8 @@ export async function updateLesson(formData: FormData) {
   if (!applicationParsed.success) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, "Nama modul/aplikasi minimal 2 karakter", true);
   const application = applicationParsed.data;
   const videoUrlInput = value(formData, "videoUrl");
-  const videoUrl = normalizeBunnyEmbedUrl(videoUrlInput);
-  if (videoUrlInput && !videoUrl) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, "Gunakan URL embed resmi Bunny Stream dari player.mediadelivery.net", true);
+  const videoUrl = normalizeCourseVideoUrl(videoUrlInput);
+  if (videoUrlInput && !videoUrl) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, "Gunakan URL video resmi dari stream.lpkpmentari.id atau player.mediadelivery.net", true);
   const supabase = await createClient();
   const { error } = await supabase.from("lessons").update({ application, title: value(formData, "title"), description: value(formData, "description"), instructions: value(formData, "instructions"), video_url: videoUrl, exercise_file_url: value(formData, "exerciseFileUrl") || null, position: Number(value(formData, "position")), is_exam: value(formData, "isExam") === "true", is_preview: value(formData, "isPreview") === "true" }).eq("id", lessonId);
   if (error) dashboardMessage(`/dashboard/admin/kursus/${courseId}`, error.message, true);

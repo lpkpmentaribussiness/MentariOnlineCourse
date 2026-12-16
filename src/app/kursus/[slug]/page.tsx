@@ -59,7 +59,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                   <div className="preview-lesson" key={lesson.id}>
                     <span>{lesson.application}</span>
                     <strong>{lesson.title}</strong>
-                    <BunnyVideoPlayer url={lesson.video_url} title={lesson.title} emptyMessage="" />
+                    <BunnyVideoPlayer url={lesson.video_url} title={lesson.title} emptyMessage="" uid="preview" watermarkText="Preview · LPKP Mentari" />
                   </div>
                 ))}
               </>
