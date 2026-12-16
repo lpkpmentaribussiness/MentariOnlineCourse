@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, Download, Pencil } from "lucide-react";
 import { BunnyVideoPlayer } from "@/components/bunny-video-player";
 import { FileUploader } from "@/components/file-uploader";
 import { StatusPill } from "@/components/status-pill";
@@ -7,7 +7,8 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {
-  const profile = await requireProfile(["participant"]);
+  const profile = await requireProfile(["participant", "admin", "instructor"]);
+  const isStaff = profile.role === "admin" || profile.role === "instructor";
   const { lessonId } = await params;
   const supabase = await createClient();
   const { data: lesson } = await supabase
@@ -17,13 +18,15 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
     .single();
   if (!lesson) return null;
 
-  const { data: enrollment } = await supabase
-    .from("enrollments")
-    .select("id")
-    .eq("user_id", profile.id)
-    .eq("course_id", lesson.course_id)
-    .eq("status", "active")
-    .single();
+  const { data: enrollment } = !isStaff
+    ? await supabase
+        .from("enrollments")
+        .select("id")
+        .eq("user_id", profile.id)
+        .eq("course_id", lesson.course_id)
+        .eq("status", "active")
+        .single()
+    : { data: null };
   const { data: submission } = enrollment
     ? await supabase
         .from("submissions")
@@ -35,11 +38,21 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
 
   return (
     <div>
-      <Link href={`/dashboard/kursus/${lesson.course_id}`} className="back-link">
-        <ArrowLeft size={17} /> Kembali ke daftar sesi
-      </Link>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", justifyContent: "space-between" }}>
+        <Link href={`/dashboard/kursus/${lesson.course_id}`} className="back-link">
+          <ArrowLeft size={17} /> Kembali ke daftar sesi
+        </Link>
+        {isStaff && (
+          <Link href={`/dashboard/admin/kursus/${lesson.course_id}`} className="button button-outline">
+            <Pencil size={15} /> Edit di editor kursus
+          </Link>
+        )}
+      </div>
       <header className="dashboard-heading">
-        <p className="eyebrow">{lesson.application} · {lesson.is_exam ? "Ujian praktik" : "Materi"}</p>
+        <p className="eyebrow">
+          {lesson.application} · {lesson.is_exam ? "Ujian praktik" : "Materi"}
+          {isStaff ? " · Mode Preview Admin/Pengajar" : ""}
+        </p>
         <h1>{lesson.title}</h1>
         <p>{lesson.description}</p>
       </header>
