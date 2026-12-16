@@ -1,6 +1,6 @@
 import { CirclePlay } from "lucide-react";
 import { createBunnyPlaybackUrl } from "@/lib/bunny-stream";
-import { createMentariPlaybackUrl, extractMentariVideoId } from "@/lib/mentari-stream";
+import { createMentariPlaybackSession, extractMentariVideoId } from "@/lib/mentari-stream";
 import { HlsVideoPlayer } from "@/components/hls-video-player";
 
 type VideoPlayerProps = {
@@ -13,8 +13,8 @@ type VideoPlayerProps = {
 
 export function BunnyVideoPlayer({ url, title, emptyMessage, uid = "", watermarkText }: VideoPlayerProps) {
   if (extractMentariVideoId(url)) {
-    const signedHlsUrl = createMentariPlaybackUrl(url, { uid });
-    if (!signedHlsUrl) {
+    const session = createMentariPlaybackSession(url, { uid });
+    if (!session) {
       return (
         <div className="video-placeholder">
           <CirclePlay />
@@ -22,7 +22,15 @@ export function BunnyVideoPlayer({ url, title, emptyMessage, uid = "", watermark
         </div>
       );
     }
-    return <HlsVideoPlayer src={signedHlsUrl} title={title} watermarkText={watermarkText} />;
+    return (
+      <HlsVideoPlayer
+        manifestUrl={session.manifestUrl}
+        streamToken={session.streamToken}
+        safariFallbackUrl={session.safariFallbackUrl}
+        title={title}
+        watermarkText={watermarkText}
+      />
+    );
   }
 
   const playbackUrl = createBunnyPlaybackUrl(url);
